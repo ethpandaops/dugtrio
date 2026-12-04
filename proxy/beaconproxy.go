@@ -289,8 +289,7 @@ func (proxy *BeaconProxy) processCall(w http.ResponseWriter, r *http.Request, cl
 
 func (proxy *BeaconProxy) checkBlockedPaths(reqURL *url.URL) bool {
 	for _, blockedPathPattern := range proxy.blockedPaths {
-		match := blockedPathPattern.MatchString(reqURL.EscapedPath())
-		if match {
+		if blockedPathPattern.MatchString(reqURL.EscapedPath()) || blockedPathPattern.MatchString(reqURL.Path) {
 			return true
 		}
 	}
