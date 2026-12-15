@@ -34,6 +34,9 @@ var passthruRequestHeaderKeys = [...]string{
 	"Eth-Consensus-Dependent-Root",
 	"Eth-Execution-Payload-Value",
 	"Eth-Execution-Payload-Blinded",
+	"Eth-Execution-Payload-Included",
+	"Eth-Blob-Data-Included",
+	"Eth-Builder-Url",
 }
 
 var passthruResponseHeaderKeys = [...]string{
@@ -47,6 +50,9 @@ var passthruResponseHeaderKeys = [...]string{
 	"Eth-Consensus-Dependent-Root",
 	"Eth-Execution-Payload-Blinded",
 	"Eth-Execution-Payload-Value",
+	"Eth-Execution-Payload-Included",
+	"Eth-Blob-Data-Included",
+	"Eth-Builder-Url",
 	"Expires",
 	"Last-Modified",
 	"Location",
