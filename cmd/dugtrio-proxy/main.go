@@ -81,6 +81,7 @@ func startDugtrio(config *types.Config) {
 
 	// client specific endpoints
 	router.PathPrefix("/caplin/").Handler(beaconProxy.NewClientSpecificProxy(pool.CaplinClient))
+	router.PathPrefix("/ethlambda/").Handler(beaconProxy.NewClientSpecificProxy(pool.EthlambdaClient))
 	router.PathPrefix("/grandine/").Handler(beaconProxy.NewClientSpecificProxy(pool.GrandineClient))
 	router.PathPrefix("/lighthouse/").Handler(beaconProxy.NewClientSpecificProxy(pool.LighthouseClient))
 	router.PathPrefix("/lodestar/").Handler(beaconProxy.NewClientSpecificProxy(pool.LodestarClient))
