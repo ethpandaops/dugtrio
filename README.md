@@ -57,7 +57,7 @@ Dugtrio supports various header fields that enable you to specify which client e
 **`X-Dugtrio-Next-Endpoint`**
 
 - **Purpose**: Route requests to a specific beacon client type
-- **Supported Values**: `lighthouse`, `lodestar`, `nimbus`, `prysm`, `teku`, `grandine`, `caplin` or individual client names
+- **Supported Values**: `lighthouse`, `lodestar`, `nimbus`, `prysm`, `teku`, `grandine`, `caplin`, `ethlambda` or individual client names
 - **Alternative**: Can also be specified as query parameter `dugtrio-next-endpoint`
 - **Examples**:
 
@@ -101,6 +101,7 @@ Dugtrio automatically adds these headers to responses for monitoring and debuggi
 In addition to headers, you can also route to specific clients using URL prefixes:
 
 - `/caplin/` - Routes to Caplin clients
+- `/ethlambda/` - Routes to ethlambda clients
 - `/grandine/` - Routes to Grandine clients
 - `/lighthouse/` - Routes to Lighthouse clients
 - `/lodestar/` - Routes to Lodestar clients
