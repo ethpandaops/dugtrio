@@ -315,3 +315,39 @@ func TestProxyAttemptWithoutFailover(t *testing.T) {
 		t.Fatalf("unexpected response body: %v", body)
 	}
 }
+
+// with no other ready endpoint there is no failover, and the request must still reach the
+// single endpoint with its body: buffering it for failover must not leave it drained
+func TestNoFailoverCandidatesKeepsRequestBody(t *testing.T) {
+	proxy, beaconPool := newTestProxy(t, &types.ProxyConfig{CallTimeout: 5 * time.Second})
+
+	var receivedBody atomic.Pointer[string]
+
+	endpointA := newTestEndpoint(t, beaconPool, "a", func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		bodyStr := string(body)
+		receivedBody.Store(&bodyStr)
+		w.WriteHeader(http.StatusOK)
+	})
+
+	reqBody := `{"ids":["1","2"]}`
+	r := httptest.NewRequest(http.MethodPost, testFailoverPath, bytes.NewReader([]byte(reqBody)))
+
+	failoverCtx := proxy.newFailoverContext(r, endpointA.client, pool.UnspecifiedClient, false)
+	if failoverCtx != nil {
+		t.Fatalf("expected no failover context without other ready endpoints")
+	}
+
+	callContext := proxy.newProxyCallContext(context.Background(), proxy.config.CallTimeout)
+	t.Cleanup(callContext.cancelFn)
+
+	resp, _, err := proxy.runProxyAttempts(r, callContext, endpointA.client, failoverCtx)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	resp.Body.Close()
+
+	if got := receivedBody.Load(); got == nil || *got != reqBody {
+		t.Fatalf("expected request body %q, got %v", reqBody, got)
+	}
+}

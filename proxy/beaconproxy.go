@@ -389,8 +389,16 @@ func (proxy *BeaconProxy) newFailoverContext(r *http.Request, firstEndpoint *poo
 		return nil
 	}
 
+	// find the candidates before touching the body: without failover the call forwards
+	// r.Body itself, which must not have been read
+	candidates := proxy.getFailoverCandidates(firstEndpoint, clientType, getMinCgcForPath(r.URL.Path))
+	if len(candidates) == 0 {
+		return nil
+	}
+
 	failoverCtx := &failoverContext{
 		maxAttempts: proxy.config.FailoverMaxAttempts,
+		candidates:  candidates,
 	}
 
 	// buffer the request body so it can be replayed on alternate endpoints
@@ -406,11 +414,6 @@ func (proxy *BeaconProxy) newFailoverContext(r *http.Request, firstEndpoint *poo
 
 		failoverCtx.body = body
 		failoverCtx.hasBody = true
-	}
-
-	failoverCtx.candidates = proxy.getFailoverCandidates(firstEndpoint, clientType, getMinCgcForPath(r.URL.Path))
-	if len(failoverCtx.candidates) == 0 {
-		return nil
 	}
 
 	return failoverCtx
