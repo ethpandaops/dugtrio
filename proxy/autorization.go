@@ -42,16 +42,16 @@ func (proxy *BeaconProxy) CheckAuthorization(r *http.Request) (string, bool) {
 		return "", !requireAuth
 	}
 
-	// split the header into user and password
-	creds := strings.Split(string(decoded), ":")
-	if len(creds) != 2 {
+	// split the header into user and password (the password may contain colons)
+	user, password, ok := strings.Cut(string(decoded), ":")
+	if !ok {
 		return "", !requireAuth
 	}
 
 	// check the password
-	if proxy.config.Auth.Password == "" || creds[1] != proxy.config.Auth.Password {
+	if proxy.config.Auth.Password == "" || password != proxy.config.Auth.Password {
 		return "", !requireAuth
 	}
 
-	return creds[0], true
+	return user, true
 }
