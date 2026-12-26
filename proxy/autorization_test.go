@@ -57,3 +57,35 @@ func TestCheckAuthorizationBasicAuthWithConfiguredPassword(t *testing.T) {
 		t.Fatalf("expected the wrong password to be rejected, got (%q, %v)", identifier, ok)
 	}
 }
+
+// TestCheckAuthorizationBasicAuthPasswordWithColon confirms that only the first colon
+// separates user and password: RFC 7617 allows further colons in the password.
+func TestCheckAuthorizationBasicAuthPasswordWithColon(t *testing.T) {
+	proxy := &BeaconProxy{config: &types.ProxyConfig{
+		Auth: &types.AuthConfig{
+			Required: true,
+			Password: "pass:with:colons",
+		},
+	}}
+
+	tests := []struct {
+		creds      string
+		identifier string
+		ok         bool
+	}{
+		{creds: "alice:pass:with:colons", identifier: "alice", ok: true},
+		{creds: "alice:pass", ok: false},
+		{creds: "alice:pass:with:other", ok: false},
+		{creds: "alice", ok: false},
+	}
+
+	for _, test := range tests {
+		req := httptest.NewRequest(http.MethodGet, "/eth/v1/node/version", http.NoBody)
+		req.Header.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(test.creds)))
+
+		identifier, ok := proxy.CheckAuthorization(req)
+		if identifier != test.identifier || ok != test.ok {
+			t.Errorf("%q: expected (%q, %v), got (%q, %v)", test.creds, test.identifier, test.ok, identifier, ok)
+		}
+	}
+}
