@@ -387,7 +387,10 @@ func (proxy *BeaconProxy) processProxyCall(w http.ResponseWriter, r *http.Reques
 		// stream response body
 		rspLen, err := io.Copy(w, resp.Body)
 		if err != nil {
-			return fmt.Errorf("proxy response stream error: %w", err)
+			proxy.callLogEntry(r).WithField("endpoint", endpoint.GetName()).Warnf("proxy response stream error: %v", err)
+			proxy.abortResponse(w)
+
+			return nil
 		}
 
 		respLen = rspLen
@@ -396,6 +399,19 @@ func (proxy *BeaconProxy) processProxyCall(w http.ResponseWriter, r *http.Reques
 	proxy.logger.Debugf("proxied %v %v call (ip: %v, status: %v, length: %v, endpoint: %v)", r.Method, r.URL.EscapedPath(), session.group.GetIPAddr(), resp.StatusCode, respLen, endpoint.GetName())
 
 	return nil
+}
+
+// abortResponse closes the client connection without completing the response. Once the status
+// code is sent, this is the only way to tell the client that the response is incomplete.
+// The connection is closed directly, as the recovery middleware catches http.ErrAbortHandler.
+func (proxy *BeaconProxy) abortResponse(w http.ResponseWriter) {
+	conn, _, err := http.NewResponseController(w).Hijack()
+	if err != nil {
+		proxy.logger.Warnf("error aborting incomplete response: %v", err)
+		return
+	}
+
+	conn.Close()
 }
 
 func (proxy *BeaconProxy) processEventStreamResponse(callContext *proxyCallContext, w http.ResponseWriter, r io.ReadCloser, session *Session) (int64, error) {
